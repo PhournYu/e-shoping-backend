@@ -2,13 +2,14 @@ const express = require("express");
 const db = require("./models");
 const path = require("path");
 const cors = require("cors");
-
+require('dotenv').config();
 const authRoute = require("./src/routes/auth");
 const customerRoute = require("./src/routes/customer");
 const userRoute = require("./src/routes/user");
 const productRoute = require("./src/routes/product");
 const orderRoute = require("./src/routes/order");
 const categoryRoute = require("./src/routes/category");
+const paymentRoute = require("./src/routes/payment");
 
 const fileUpload = require("express-fileupload");
 
@@ -65,21 +66,23 @@ app.use("/api/v1/customers", authMiddleware, customerRoute);
 app.use("/api/v1/users", authMiddleware, userRoute);
 app.use("/api/v1/products", authMiddleware, productRoute);
 app.use("/api/v1/orders", authMiddleware, orderRoute);
-app.use("/api/v1/categories", authMiddleware ,categoryRoute);
+app.use("/api/v1/categories", authMiddleware , categoryRoute);
+app.use("/api/v1/payments", authMiddleware , paymentRoute);
 
 app.post("/api/v1/orders", async (req, res) => {
   try {
     console.log("Request body", req.body);
-    const { orderNumber, customerId, location, items, discount } = req.body;
+    //const { orderNumber, customerId, location, items, discount } = req.body;
+    const {items, discount } = req.body;
 
-    const customer = await Customer.findByPk(customerId);
-    console.log("Customer", customer);
+   // const customer = await Customer.findByPk(customerId);
+   // console.log("Customer", customer);
 
-    if (!customer) {
-      res.json({
-        message: "Customer not found",
-      });
-    }
+    // if (!customer) {
+    //   res.json({
+    //     message: "Customer not found",
+    //   });
+    // }
 
     const orderDetailsData = [];
     let total = 0;
@@ -110,15 +113,16 @@ app.post("/api/v1/orders", async (req, res) => {
     }
 
     console.log("OrderDetails", orderDetailsData);
+    const orderNumber = generateInvoiceNumber();
 
     // Create order into db
     const createdOrder = await Order.create({
-      customerId,
+      customerId:0,
       orderNumber: orderNumber,
       total: total,
       discount: discount,
       orderDate: new Date(),
-      location,
+      location: "Phnom Penh, Cambodia",
     });
 
     console.log("Created order", createdOrder);
@@ -138,10 +142,10 @@ app.post("/api/v1/orders", async (req, res) => {
 
     const completedOrder = await Order.findByPk(createdOrder.id, {
       include: [
-        {
-          model: Customer,
-          as: "customer",
-        },
+        // {
+        //   model: Customer,
+        //   as: "customer",
+        // },
         {
           model: OrderDetail,
           as: "orderDetails",
@@ -157,7 +161,18 @@ app.post("/api/v1/orders", async (req, res) => {
   }
 });
 
+function generateInvoiceNumber() {
+  const now = new Date();
 
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+
+  return `INV-${year}${month}${day}-${hours}${minutes}`;
+}
 
 
 app.listen(port, () => {

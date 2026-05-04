@@ -1,5 +1,5 @@
 const app = require("express");
-const { v4: uuidv4 } = require("uuid");
+const { v4: uuid4 } = require("uuid");
 const fs = require("fs");
 const path = require("path");
 const { Product, ProductImage, Category } = require("../../models");
@@ -35,6 +35,7 @@ router.get("/", async (req, res) => {
 
     const { rows: products, count: total } = await Product.findAndCountAll({
       where: whereCondition,
+      distinct: true,
       limit,
       offset,
       order: [["createdAt", "DESC"]],
@@ -156,7 +157,7 @@ router.post("/:id/upload", async (req, res) => {
     console.log("File", file);
 
     // UUI + file extension
-    const fileName = `${uuidv4()}${path.extname(file.name)}`;
+    const fileName = `${uuid4()}${path.extname(file.name)}`;
 
     //  Upload file to folder uploads/products
     //  Create file upload path
@@ -207,4 +208,37 @@ router.get("/images/:imageId/download", async (req, res) => {
     res.download(filePath, image.fileName);
   } catch (error) {}
 });
+
+router.delete("/images/:imageId", async (req, res) => {
+  const { imageId } = req.params;
+
+ const image = await ProductImage.findOne({
+    where: {
+      id: imageId
+    }
+  })
+
+  if(!image){
+    return res(404).json({
+      message: `Product Image id=${imageId} not found`
+    })
+  }
+
+  // remove image from folder uploads
+  const fileName = image.imageUrl.split("/").pop()
+  const filePath = path.join(process.cwd(), "uploads/products", fileName)
+
+  if(fs.existsSync(filePath)){
+    fs.unlinkSync(filePath)
+  }
+
+  // remove data from db
+  await image.destroy()
+
+  return res.json({
+    message: "Product Image deleted successfully"
+  })
+
+});
+
 module.exports = router;
