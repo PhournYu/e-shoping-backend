@@ -22,6 +22,7 @@ const allowedOrigins = [
   "http://localhost:3000",
   "https://www.abc.com",
   "http://localhost:5173",
+  "http://localhost:5174",
 ];
 
 const corsOptions = {
