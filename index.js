@@ -71,7 +71,7 @@ app.use("/api/v1/payments", authMiddleware , paymentRoute);
 
 //For checking health of DB hosting 
 
-app.post("/api/v1/health", (req,res)=>{
+app.get('/api/v1/health', (req, res)=>{
   return res.json({
     message: 'ok'
   })
